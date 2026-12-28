@@ -1,0 +1,293 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Shared authenticated user profile stored in users collection.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "preferredCity": { "type": "string", "enum": ["Howrah", "Kolkata"] },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "preferredCity", "createdAt", "updatedAt"]
+    },
+    "UserAddress": {
+      "title": "UserAddress",
+      "description": "Saved delivery address for a user in Howrah or Kolkata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 40 },
+        "recipientName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "line1": { "type": "string", "maxLength": 220 },
+        "landmark": { "type": "string", "maxLength": 140 },
+        "fullAddress": { "type": "string", "maxLength": 420 },
+        "city": { "type": "string", "enum": ["Howrah", "Kolkata"] },
+        "pincode": { "type": "string", "maxLength": 6, "pattern": "^[0-9]{6}$" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "recipientName", "phone", "line1", "city", "pincode", "isDefault", "createdAt", "updatedAt"]
+    },
+    "MbCategory": {
+      "title": "MbCategory",
+      "description": "Mr. Baker product category metadata.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 60, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 240 },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["slug", "name", "imageUrl", "sortOrder", "isActive"]
+    },
+    "MbProduct": {
+      "title": "MbProduct",
+      "description": "Mr. Baker catalog item loaded with local /images/*.webp path.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "categorySlug": { "type": "string", "maxLength": 60 },
+        "occasionTags": { "type": "array" },
+        "description": { "type": "string", "maxLength": 600 },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "basePrice": { "type": "number" },
+        "mrp": { "type": "number" },
+        "isEggless": { "type": "boolean" },
+        "isVeg": { "type": "boolean" },
+        "hasWeights": { "type": "boolean" },
+        "weights": { "type": "array" },
+        "flavors": { "type": "array" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "isBestseller": { "type": "boolean" },
+        "inStock": { "type": "boolean" }
+      },
+      "required": ["slug", "name", "categorySlug", "description", "imageUrl", "basePrice", "isEggless", "isVeg", "hasWeights", "inStock"]
+    },
+    "MbCart": {
+      "title": "MbCart",
+      "description": "Authenticated user's persisted Mr. Baker cart document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "items": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "items", "updatedAt"]
+    },
+    "MbOrder": {
+      "title": "MbOrder",
+      "description": "Customer order placed for Howrah or Kolkata delivery.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 32 },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "addressId": { "type": "string", "maxLength": 128 },
+        "addressSummary": { "type": "string", "maxLength": 420 },
+        "recipientName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "city": { "type": "string", "enum": ["Howrah", "Kolkata"] },
+        "deliveryDate": { "type": "string", "maxLength": 20 },
+        "timeSlot": { "type": "string", "enum": ["Morning", "Afternoon", "Evening", "Midnight"] },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "Online", "COD"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "failed", "cod_due"] },
+        "orderStatus": { "type": "string", "enum": ["placed", "confirmed", "baking", "out_for_delivery", "delivered", "cancelled"] },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "handlingFee": { "type": "number" },
+        "total": { "type": "number" },
+        "itemCount": { "type": "number" },
+        "customerLat": { "type": "number" },
+        "customerLng": { "type": "number" },
+        "deliveryDistanceKm": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "userId", "addressSummary", "recipientName", "phone", "city", "deliveryDate", "timeSlot", "paymentMethod", "paymentStatus", "orderStatus", "subtotal", "deliveryFee", "handlingFee", "total", "itemCount", "createdAt", "updatedAt"]
+    },
+    "MbOrderItem": {
+      "title": "MbOrderItem",
+      "description": "Line item belonging to a Mr. Baker order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 120 },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "weight": { "type": "string", "maxLength": 24 },
+        "flavor": { "type": "string", "maxLength": 60 },
+        "isEggless": { "type": "boolean" },
+        "cakeMessage": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 240 },
+        "unitPrice": { "type": "number" },
+        "quantity": { "type": "number" },
+        "lineTotal": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "userId", "productId", "productName", "imageUrl", "isEggless", "unitPrice", "quantity", "lineTotal", "createdAt"]
+    },
+    "MbPaymentTransaction": {
+      "title": "MbPaymentTransaction",
+      "description": "Payment ledger record for an order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "method": { "type": "string", "enum": ["UPI", "Online", "COD"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["INR"] },
+        "status": { "type": "string", "enum": ["initiated", "pending_cod", "captured", "failed"] },
+        "reference": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "userId", "method", "amount", "currency", "status", "reference", "createdAt"]
+    },
+    "MbShipment": {
+      "title": "MbShipment",
+      "description": "Delivery tracking metadata for a Mr. Baker order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "city": { "type": "string", "enum": ["Howrah", "Kolkata"] },
+        "deliveryDate": { "type": "string", "maxLength": 20 },
+        "timeSlot": { "type": "string", "enum": ["Morning", "Afternoon", "Evening", "Midnight"] },
+        "status": { "type": "string", "enum": ["scheduled", "preparing", "dispatched", "delivered", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "userId", "city", "deliveryDate", "timeSlot", "status", "createdAt", "updatedAt"]
+    },
+    "MbReview": {
+      "title": "MbReview",
+      "description": "Customer review displayed on Mr. Baker homepage and product details.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "enum": ["Howrah", "Kolkata"] },
+        "productName": { "type": "string", "maxLength": 120 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorName", "city", "productName", "rating", "comment", "createdAt"]
+    },
+    "MbNotification": {
+      "title": "MbNotification",
+      "description": "In-app order and delivery notification for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 360 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "isRead", "createdAt"]
+    },
+    "MbSupportTicket": {
+      "title": "MbSupportTicket",
+      "description": "Contact Us inquiry submitted through the Mr. Baker Contact page/modal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "topic": { "type": "string", "enum": ["Custom Cake", "Order Help", "Corporate Gifting", "Feedback", "General Inquiry"] },
+        "city": { "type": "string", "enum": ["Howrah", "Kolkata"] },
+        "message": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "phone", "topic", "city", "message", "status", "createdAt"]
+    },
+    "MbAppSettings": {
+      "title": "MbAppSettings",
+      "description": "Storefront configuration for Howrah and Kolkata delivery fees and contact details.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "whatsapp": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "deliveryHours": { "type": "string", "maxLength": 120 },
+        "deliveryFees": { "type": "object" },
+        "handlingFee": { "type": "number" },
+        "freeDeliveryThreshold": { "type": "number" },
+        "midnightFee": { "type": "number" },
+        "announcementText": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["storeName", "phone", "whatsapp", "email", "deliveryHours", "freeDeliveryThreshold", "midnightFee"]
+    },
+    "MbDeliveryConfig": {
+      "title": "MbDeliveryConfig",
+      "description": "Distance-based delivery configuration stored at mb_app_settings/delivery_config.",
+      "type": "object",
+      "properties": {
+        "kitchenLat": { "type": "number" },
+        "kitchenLng": { "type": "number" },
+        "roadMultiplier": { "type": "number" },
+        "freeDeliveryRadiusKm": { "type": "number" },
+        "extraSlabKm": { "type": "number" },
+        "extraSlabFeeRs": { "type": "number" },
+        "maxServiceableRadiusKm": { "type": "number" }
+      },
+      "required": ["kitchenLat", "kitchenLng", "roadMultiplier", "freeDeliveryRadiusKm", "extraSlabKm", "extraSlabFeeRs", "maxServiceableRadiusKm"]
+    },
+    "MbCustomCakeRequest": {
+      "title": "MbCustomCakeRequest",
+      "description": "Custom cake inquiry including customer delivery coordinates, distance, and fee.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "city": { "type": "string", "enum": ["Howrah", "Kolkata"] },
+        "message": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved"] },
+        "customerLat": { "type": "number" },
+        "customerLng": { "type": "number" },
+        "deliveryDistanceKm": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "phone", "city", "message", "status", "deliveryFee", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "User" }, "description": "User profiles (owner/admin only)." },
+    "/user_addresses/{addressId}": { "schema": { "$ref": "UserAddress" }, "description": "Saved user delivery addresses." },
+    "/mb_categories/{categoryId}": { "schema": { "$ref": "MbCategory" }, "description": "Public bakery categories." },
+    "/mb_products/{productId}": { "schema": { "$ref": "MbProduct" }, "description": "Public bakery catalog." },
+    "/mb_carts/{userId}": { "schema": { "$ref": "MbCart" }, "description": "User active cart." },
+    "/mb_orders/{orderId}": { "schema": { "$ref": "MbOrder" }, "description": "Customer orders." },
+    "/mb_order_items/{itemId}": { "schema": { "$ref": "MbOrderItem" }, "description": "Order line items." },
+    "/mb_payment_transactions/{txnId}": { "schema": { "$ref": "MbPaymentTransaction" }, "description": "Payment ledger entries." },
+    "/mb_shipments/{shipmentId}": { "schema": { "$ref": "MbShipment" }, "description": "Order shipment records." },
+    "/mb_reviews/{reviewId}": { "schema": { "$ref": "MbReview" }, "description": "Customer reviews." },
+    "/mb_notifications/{notificationId}": { "schema": { "$ref": "MbNotification" }, "description": "Order status notifications." },
+    "/mb_support_tickets/{ticketId}": { "schema": { "$ref": "MbSupportTicket" }, "description": "Contact Us inquiries." },
+    "/mb_custom_cake_requests/{requestId}": { "schema": { "$ref": "MbCustomCakeRequest" }, "description": "Custom cake inquiries with distance & fee." },
+    "/mb_app_settings/{settingId}": { "schema": { "$ref": "MbAppSettings" }, "description": "Mr. Baker delivery & contact settings." }
+  }
+}

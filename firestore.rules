@@ -1,0 +1,475 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'nabamitaparal1234@gmail.com' &&
+         request.auth.token.email_verified == true)
+      );
+    }
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+    function isValidCity(city) {
+      return city in ['Howrah', 'Kolkata'];
+    }
+    function isValidTimeSlot(slot) {
+      return slot in ['Morning', 'Afternoon', 'Evening', 'Midnight'];
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'preferredCity', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'preferredCity', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && isNonEmptyString(data.displayName, 120)
+        && isNonEmptyString(data.email, 180)
+        && isOptionalString(data, 'phone', 24)
+        && isValidCity(data.preferredCity)
+        && isOptionalString(data, 'photoURL', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isOptionalNumberInRange(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isValidAddress(data) {
+      return data.keys().hasAll(['userId', 'label', 'recipientName', 'phone', 'line1', 'city', 'pincode', 'isDefault', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'label', 'recipientName', 'phone', 'line1', 'landmark', 'fullAddress', 'city', 'pincode', 'lat', 'lng', 'distanceKm', 'deliveryFee', 'isDefault', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && isNonEmptyString(data.label, 40)
+        && isNonEmptyString(data.recipientName, 120)
+        && isNonEmptyString(data.phone, 24)
+        && isNonEmptyString(data.line1, 220)
+        && isOptionalString(data, 'landmark', 140)
+        && isOptionalString(data, 'fullAddress', 420)
+        && isValidCity(data.city)
+        && data.pincode is string && data.pincode.size() == 6 && data.pincode.matches('^[0-9]{6}$')
+        && isOptionalNumberInRange(data, 'lat', -90, 90)
+        && isOptionalNumberInRange(data, 'lng', -180, 180)
+        && isOptionalNumberInRange(data, 'distanceKm', 0, 500)
+        && isOptionalNumberInRange(data, 'deliveryFee', 0, 5000)
+        && data.isDefault is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['slug', 'name', 'imageUrl', 'sortOrder', 'isActive'])
+        && data.keys().hasOnly(['slug', 'name', 'description', 'imageUrl', 'sortOrder', 'isActive'])
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 60 && data.slug.matches('^[a-z0-9\\-]+$')
+        && isNonEmptyString(data.name, 80)
+        && isOptionalString(data, 'description', 240)
+        && isNonEmptyString(data.imageUrl, 300)
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.isActive is bool;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['slug', 'name', 'categorySlug', 'description', 'imageUrl', 'basePrice', 'isEggless', 'isVeg', 'hasWeights', 'inStock'])
+        && data.keys().hasOnly(['slug', 'name', 'categorySlug', 'occasionTags', 'description', 'imageUrl', 'basePrice', 'mrp', 'isEggless', 'isVeg', 'hasWeights', 'weights', 'flavors', 'rating', 'reviewCount', 'isBestseller', 'inStock'])
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$')
+        && isNonEmptyString(data.name, 120)
+        && isNonEmptyString(data.categorySlug, 60)
+        && (!('occasionTags' in data) || (data.occasionTags is list && data.occasionTags.size() <= 8 && (data.occasionTags.size() == 0 || data.occasionTags[0] is string)))
+        && isNonEmptyString(data.description, 600)
+        && isNonEmptyString(data.imageUrl, 300)
+        && data.basePrice is number && data.basePrice > 0 && data.basePrice <= 100000
+        && (!('mrp' in data) || (data.mrp is number && data.mrp >= data.basePrice && data.mrp <= 150000))
+        && data.isEggless is bool
+        && data.isVeg is bool
+        && data.hasWeights is bool
+        && (!('weights' in data) || (data.weights is list && data.weights.size() <= 6))
+        && (!('flavors' in data) || (data.flavors is list && data.flavors.size() <= 8 && (data.flavors.size() == 0 || data.flavors[0] is string)))
+        && (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5))
+        && (!('reviewCount' in data) || (data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 1000000))
+        && (!('isBestseller' in data) || data.isBestseller is bool)
+        && data.inStock is bool;
+    }
+
+    function isValidCart(data) {
+      return data.keys().hasAll(['userId', 'items', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'items', 'updatedAt'])
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.items is list && data.items.size() <= 30
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['orderNumber', 'userId', 'addressSummary', 'recipientName', 'phone', 'city', 'deliveryDate', 'timeSlot', 'paymentMethod', 'paymentStatus', 'orderStatus', 'subtotal', 'deliveryFee', 'handlingFee', 'total', 'itemCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['orderNumber', 'userId', 'addressId', 'addressSummary', 'recipientName', 'phone', 'city', 'deliveryDate', 'timeSlot', 'paymentMethod', 'paymentStatus', 'orderStatus', 'subtotal', 'deliveryFee', 'handlingFee', 'total', 'itemCount', 'customerLat', 'customerLng', 'deliveryDistanceKm', 'createdAt', 'updatedAt'])
+        && isNonEmptyString(data.orderNumber, 32)
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && isOptionalString(data, 'addressId', 128)
+        && isNonEmptyString(data.addressSummary, 420)
+        && isNonEmptyString(data.recipientName, 120)
+        && isNonEmptyString(data.phone, 24)
+        && isValidCity(data.city)
+        && isNonEmptyString(data.deliveryDate, 20)
+        && isValidTimeSlot(data.timeSlot)
+        && data.paymentMethod in ['UPI', 'Online', 'COD']
+        && data.paymentStatus in ['pending', 'paid', 'failed', 'cod_due']
+        && data.orderStatus in ['placed', 'confirmed', 'baking', 'out_for_delivery', 'delivered', 'cancelled']
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000
+        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 5000
+        && data.handlingFee is number && data.handlingFee == 20
+        && data.total is number && data.total >= 0 && data.total <= 510000
+        && data.total == data.subtotal + data.deliveryFee + data.handlingFee
+        && data.itemCount is number && data.itemCount >= 1 && data.itemCount <= 100
+        && isOptionalNumberInRange(data, 'customerLat', -90, 90)
+        && isOptionalNumberInRange(data, 'customerLng', -180, 180)
+        && isOptionalNumberInRange(data, 'deliveryDistanceKm', 0, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderItem(data) {
+      return data.keys().hasAll(['orderId', 'userId', 'productId', 'productName', 'imageUrl', 'isEggless', 'unitPrice', 'quantity', 'lineTotal', 'createdAt'])
+        && data.keys().hasOnly(['orderId', 'userId', 'productId', 'productName', 'imageUrl', 'weight', 'flavor', 'isEggless', 'cakeMessage', 'note', 'unitPrice', 'quantity', 'lineTotal', 'createdAt'])
+        && isValidId(data.orderId)
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && isNonEmptyString(data.productId, 128)
+        && isNonEmptyString(data.productName, 120)
+        && isNonEmptyString(data.imageUrl, 300)
+        && isOptionalString(data, 'weight', 24)
+        && isOptionalString(data, 'flavor', 60)
+        && data.isEggless is bool
+        && isOptionalString(data, 'cakeMessage', 120)
+        && isOptionalString(data, 'note', 240)
+        && data.unitPrice is number && data.unitPrice > 0 && data.unitPrice <= 100000
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 50
+        && data.lineTotal is number && data.lineTotal > 0 && data.lineTotal <= 500000
+        && data.lineTotal == data.unitPrice * data.quantity
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPaymentTxn(data) {
+      return data.keys().hasAll(['orderId', 'userId', 'method', 'amount', 'currency', 'status', 'reference', 'createdAt'])
+        && data.keys().hasOnly(['orderId', 'userId', 'method', 'amount', 'currency', 'status', 'reference', 'createdAt'])
+        && isValidId(data.orderId)
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.method in ['UPI', 'Online', 'COD']
+        && data.amount is number && data.amount > 0 && data.amount <= 505000
+        && data.currency == 'INR'
+        && data.status in ['initiated', 'pending_cod', 'captured', 'failed']
+        && isNonEmptyString(data.reference, 80)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidShipment(data) {
+      return data.keys().hasAll(['orderId', 'userId', 'city', 'deliveryDate', 'timeSlot', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['orderId', 'userId', 'city', 'deliveryDate', 'timeSlot', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.orderId)
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && isValidCity(data.city)
+        && isNonEmptyString(data.deliveryDate, 20)
+        && isValidTimeSlot(data.timeSlot)
+        && data.status in ['scheduled', 'preparing', 'dispatched', 'delivered', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['authorName', 'city', 'productName', 'rating', 'comment', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'authorName', 'city', 'productName', 'rating', 'comment', 'createdAt'])
+        && (!('userId' in data) || (data.userId is string && data.userId.size() <= 128))
+        && isNonEmptyString(data.authorName, 80)
+        && isValidCity(data.city)
+        && isNonEmptyString(data.productName, 120)
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && isNonEmptyString(data.comment, 500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'title', 'body', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'body', 'orderId', 'isRead', 'createdAt'])
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && isNonEmptyString(data.title, 120)
+        && isNonEmptyString(data.body, 360)
+        && isOptionalString(data, 'orderId', 128)
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll(['name', 'email', 'phone', 'topic', 'city', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'name', 'email', 'phone', 'topic', 'city', 'message', 'status', 'createdAt'])
+        && (!('userId' in data) || (data.userId is string && data.userId.size() <= 128))
+        && isNonEmptyString(data.name, 120)
+        && isNonEmptyString(data.email, 180)
+        && isNonEmptyString(data.phone, 24)
+        && data.topic in ['Custom Cake', 'Order Help', 'Corporate Gifting', 'Feedback', 'General Inquiry']
+        && isValidCity(data.city)
+        && isNonEmptyString(data.message, 1000)
+        && data.status in ['open', 'in_progress', 'resolved']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDeliveryConfig(data) {
+      return data.keys().hasAll(['kitchenLat', 'kitchenLng', 'roadMultiplier', 'freeDeliveryRadiusKm', 'extraSlabKm', 'extraSlabFeeRs', 'maxServiceableRadiusKm'])
+        && data.keys().hasOnly(['kitchenLat', 'kitchenLng', 'roadMultiplier', 'freeDeliveryRadiusKm', 'extraSlabKm', 'extraSlabFeeRs', 'maxServiceableRadiusKm'])
+        && data.kitchenLat is number && data.kitchenLat >= -90 && data.kitchenLat <= 90
+        && data.kitchenLng is number && data.kitchenLng >= -180 && data.kitchenLng <= 180
+        && data.roadMultiplier is number && data.roadMultiplier > 0 && data.roadMultiplier <= 5
+        && data.freeDeliveryRadiusKm is number && data.freeDeliveryRadiusKm >= 0 && data.freeDeliveryRadiusKm <= 50
+        && data.extraSlabKm is number && data.extraSlabKm > 0 && data.extraSlabKm <= 50
+        && data.extraSlabFeeRs is number && data.extraSlabFeeRs >= 0 && data.extraSlabFeeRs <= 500
+        && data.maxServiceableRadiusKm is number && data.maxServiceableRadiusKm > 0 && data.maxServiceableRadiusKm <= 150;
+    }
+
+    function isValidCustomCakeRequest(data) {
+      return data.keys().hasAll(['name', 'email', 'phone', 'city', 'message', 'status', 'deliveryFee', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'name', 'email', 'phone', 'city', 'message', 'status', 'customerLat', 'customerLng', 'deliveryDistanceKm', 'deliveryFee', 'createdAt'])
+        && (!('userId' in data) || (data.userId is string && data.userId.size() <= 128))
+        && isNonEmptyString(data.name, 120)
+        && isNonEmptyString(data.email, 180)
+        && isNonEmptyString(data.phone, 24)
+        && isValidCity(data.city)
+        && isNonEmptyString(data.message, 1000)
+        && data.status in ['open', 'in_progress', 'resolved']
+        && isOptionalNumberInRange(data, 'customerLat', -90, 90)
+        && isOptionalNumberInRange(data, 'customerLng', -180, 180)
+        && isOptionalNumberInRange(data, 'deliveryDistanceKm', 0, 500)
+        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 5000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll(['storeName', 'phone', 'whatsapp', 'email', 'deliveryHours', 'freeDeliveryThreshold', 'midnightFee'])
+        && data.keys().hasOnly(['storeName', 'phone', 'whatsapp', 'email', 'deliveryHours', 'deliveryFees', 'handlingFee', 'freeDeliveryThreshold', 'midnightFee', 'announcementText'])
+        && isNonEmptyString(data.storeName, 80)
+        && isNonEmptyString(data.phone, 24)
+        && isNonEmptyString(data.whatsapp, 160)
+        && isNonEmptyString(data.email, 180)
+        && isNonEmptyString(data.deliveryHours, 120)
+        && (!('deliveryFees' in data) || data.deliveryFees is map)
+        && (!('handlingFee' in data) || (data.handlingFee is number && data.handlingFee == 20))
+        && data.freeDeliveryThreshold is number && data.freeDeliveryThreshold >= 0 && data.freeDeliveryThreshold <= 50000
+        && data.midnightFee is number && data.midnightFee >= 0 && data.midnightFee <= 5000
+        && isOptionalString(data, 'announcementText', 160);
+    }
+
+    // ---------- Shared Collections ----------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(userId) && isValidUser(incoming()) && (
+        isAdmin() ||
+        (isOwner(userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'preferredCity', 'photoURL', 'updatedAt']))
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /user_addresses/{addressId} {
+      allow get: if isValidId(addressId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(addressId)
+        && isValidAddress(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(addressId) && isValidAddress(incoming()) && (
+        isAdmin() ||
+        (isOwner(existing().userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'recipientName', 'phone', 'line1', 'landmark', 'fullAddress', 'city', 'pincode', 'lat', 'lng', 'distanceKm', 'deliveryFee', 'isDefault', 'updatedAt']))
+      );
+      allow delete: if isSignedIn() && isValidId(addressId) && (isOwner(existing().userId) || isAdmin());
+    }
+
+    // ---------- Mr. Baker Public Storefront ----------
+    match /mb_categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create, update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming());
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /mb_products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create, update: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /mb_app_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create, update: if isAdmin() && isValidId(settingId) && (
+        (settingId == 'delivery_config' && isValidDeliveryConfig(incoming())) ||
+        (settingId != 'delivery_config' && isValidAppSettings(incoming()))
+      );
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /mb_reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(reviewId) && isValidReview(incoming());
+      allow delete: if isSignedIn() && isValidId(reviewId) && (isAdmin() || ('userId' in existing() && existing().userId == request.auth.uid));
+    }
+
+    // ---------- Mr. Baker User Commerce ----------
+    match /mb_carts/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isSignedIn() && isValidId(userId) && isOwner(userId)
+        && isValidCart(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /mb_orders/{orderId} {
+      allow get: if isValidId(orderId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().orderStatus == 'placed'
+        && incoming().paymentStatus in ['pending', 'cod_due']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) && (
+        isAdmin() ||
+        (isOwner(existing().userId)
+          && existing().orderStatus in ['placed', 'confirmed']
+          && incoming().orderStatus == 'cancelled'
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt']))
+      );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /mb_order_items/{itemId} {
+      allow get: if isValidId(itemId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(itemId)
+        && isValidOrderItem(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/mb_orders/$(incoming().orderId))
+        && getAfter(/databases/$(database)/documents/mb_orders/$(incoming().orderId)).data.userId == request.auth.uid;
+      allow update: if isAdmin() && isValidId(itemId) && isValidOrderItem(incoming());
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /mb_payment_transactions/{txnId} {
+      allow get: if isValidId(txnId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(txnId)
+        && isValidPaymentTxn(incoming())
+        && incoming().status in ['initiated', 'pending_cod']
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/mb_orders/$(incoming().orderId))
+        && getAfter(/databases/$(database)/documents/mb_orders/$(incoming().orderId)).data.userId == request.auth.uid;
+      allow update: if isAdmin() && isValidId(txnId) && isValidPaymentTxn(incoming());
+      allow delete: if isAdmin() && isValidId(txnId);
+    }
+
+    match /mb_shipments/{shipmentId} {
+      allow get: if isValidId(shipmentId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(shipmentId)
+        && isValidShipment(incoming())
+        && incoming().status == 'scheduled'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/mb_orders/$(incoming().orderId))
+        && getAfter(/databases/$(database)/documents/mb_orders/$(incoming().orderId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(shipmentId) && isValidShipment(incoming()) && (
+        isAdmin() ||
+        (isOwner(existing().userId)
+          && existing().status in ['scheduled', 'preparing']
+          && incoming().status == 'cancelled'
+          && incoming().userId == existing().userId
+          && incoming().orderId == existing().orderId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+      );
+      allow delete: if isAdmin() && isValidId(shipmentId);
+    }
+
+    match /mb_notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isValidId(notificationId) && isValidNotification(incoming()) && (
+        isAdmin() ||
+        (isOwner(existing().userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']))
+      );
+      allow delete: if isSignedIn() && isValidId(notificationId) && (isOwner(existing().userId) || isAdmin());
+    }
+
+    // ---------- Support / Contact Us & Custom Cake Requests ----------
+    match /mb_support_tickets/{ticketId} {
+      allow get: if isValidId(ticketId) && (isAdmin() || (isSignedIn() && 'userId' in existing() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && 'userId' in existing() && existing().userId == request.auth.uid);
+      allow create: if isValidId(ticketId)
+        && isValidSupportTicket(incoming())
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && (!isSignedIn() ? (!('userId' in incoming()) || incoming().userId == '') : ('userId' in incoming() && incoming().userId == request.auth.uid));
+      allow update: if isAdmin() && isValidId(ticketId) && isValidSupportTicket(incoming());
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    match /mb_custom_cake_requests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || (isSignedIn() && 'userId' in existing() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && 'userId' in existing() && existing().userId == request.auth.uid);
+      allow create: if isValidId(requestId)
+        && isValidCustomCakeRequest(incoming())
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && (!isSignedIn() ? (!('userId' in incoming()) || incoming().userId == '') : ('userId' in incoming() && incoming().userId == request.auth.uid));
+      allow update: if isAdmin() && isValidId(requestId) && isValidCustomCakeRequest(incoming());
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+  }
+}
