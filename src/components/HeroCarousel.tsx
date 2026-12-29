@@ -33,7 +33,7 @@ export function HeroCarousel({ onSelectCategory }: HeroCarouselProps) {
       onMouseLeave={() => setPaused(false)}
       aria-label="Featured promotions"
     >
-      <div className="relative min-h-[420px] sm:h-[460px] lg:h-[520px] w-full flex items-center">
+      <div className="relative h-[380px] sm:h-[440px] lg:h-[500px] w-full">
         <AnimatePresence mode="wait">
           <motion.div
             key={banner.id}
@@ -41,23 +41,26 @@ export function HeroCarousel({ onSelectCategory }: HeroCarouselProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0.25 }}
             transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute inset-0 overflow-hidden"
+            className="absolute inset-0"
           >
             <SafeImage
               src={banner.imageUrl}
-              alt=""
+              alt={banner.title}
               loading="eager"
-              aria-hidden="true"
-              className="w-full h-full object-cover object-center blur-2xl scale-110 opacity-45"
+              className="w-full h-full object-cover object-center animate-ken-burns"
             />
             <div
-              className="absolute inset-0 bg-gradient-to-r from-[#24120B]/92 via-[#24120B]/78 to-[#24120B]/55"
+              className="absolute inset-0 bg-gradient-to-r from-[#24120B]/88 via-[#24120B]/52 to-transparent"
+              aria-hidden="true"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-t from-[#24120B]/55 via-transparent to-transparent sm:hidden"
               aria-hidden="true"
             />
           </motion.div>
         </AnimatePresence>
 
-        <div className="relative z-10 w-full h-full max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-6 flex flex-col-reverse sm:flex-row items-center justify-between gap-6 sm:gap-10">
+        <div className="relative z-10 h-full max-w-7xl mx-auto px-5 sm:px-8 flex items-center">
           <AnimatePresence mode="wait">
             <motion.div
               key={banner.id}
@@ -65,9 +68,9 @@ export function HeroCarousel({ onSelectCategory }: HeroCarouselProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="max-w-xl text-center sm:text-left"
+              className="max-w-xl"
             >
-              <p className="text-xs sm:text-sm font-medium text-[#F5D37F] tracking-wide mb-2.5 sm:mb-3">
+              <p className="text-xs sm:text-sm font-medium text-[#F5D37F] tracking-wide mb-3">
                 Baked Fresh Daily · Howrah &amp; Kolkata
               </p>
               <h1
@@ -76,10 +79,10 @@ export function HeroCarousel({ onSelectCategory }: HeroCarouselProps) {
               >
                 {banner.title}
               </h1>
-              <p className="mt-3 sm:mt-4 text-sm sm:text-base text-[#FAF0E6]/90 leading-relaxed max-w-md mx-auto sm:mx-0">
+              <p className="mt-4 text-sm sm:text-base text-[#FAF0E6]/90 leading-relaxed max-w-md">
                 {banner.subtitle}
               </p>
-              <div className="mt-6 sm:mt-7 flex items-center justify-center sm:justify-start gap-3">
+              <div className="mt-7 flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => onSelectCategory(banner.targetCategory)}
@@ -89,24 +92,6 @@ export function HeroCarousel({ onSelectCategory }: HeroCarouselProps) {
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
-            </motion.div>
-          </AnimatePresence>
-
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`${banner.id}-img`}
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="w-[210px] h-[250px] sm:w-[290px] sm:h-[380px] lg:w-[340px] lg:h-[440px] shrink-0 flex items-center justify-center"
-            >
-              <SafeImage
-                src={banner.imageUrl}
-                alt={banner.title}
-                loading="eager"
-                className="w-full h-full object-contain rounded-2xl drop-shadow-2xl"
-              />
             </motion.div>
           </AnimatePresence>
         </div>

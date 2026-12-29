@@ -53,6 +53,8 @@ import { HeroCarousel } from './components/HeroCarousel';
 import { ProductCard } from './components/ProductCard';
 import { MenuDrawer } from './components/MenuDrawer';
 import { ProductQuickView } from './components/ProductQuickView';
+import { CustomCakeNotification } from './components/CustomCakeNotification';
+import { SplashScreen } from './components/SplashScreen';
 import { CartDrawer } from './components/CartDrawer';
 import { SearchOverlay } from './components/SearchOverlay';
 import { ContactModal } from './components/ContactModal';
@@ -136,6 +138,7 @@ function readStoredCity(): City {
 }
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
@@ -207,9 +210,13 @@ export default function App() {
           );
         }
         if (!prodSnap.empty) {
-          setProducts(
-            prodSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<MbProduct, 'id'>) })),
-          );
+          const firestoreProducts = prodSnap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<MbProduct, 'id'>),
+          }));
+          const existingIds = new Set(firestoreProducts.map((p) => p.id));
+          const newLocalProducts = INITIAL_PRODUCTS.filter((p) => !existingIds.has(p.id));
+          setProducts([...firestoreProducts, ...newLocalProducts]);
         }
         if (!revSnap.empty) {
           setReviews(
@@ -1116,6 +1123,23 @@ export default function App() {
               </motion.div>
             )}
           </AnimatePresence>
+
+          <CustomCakeNotification
+            suppressed={
+              showSplash ||
+              Boolean(quickView) ||
+              cartOpen ||
+              checkoutOpen ||
+              contactOpen ||
+              authOpen ||
+              accountOpen ||
+              menuOpen ||
+              searchOpen ||
+              locationPickerOpen
+            }
+          />
+
+          <SplashScreen visible={showSplash} onFinish={() => setShowSplash(false)} />
 
           <OfflineIndicator />
         </div>
