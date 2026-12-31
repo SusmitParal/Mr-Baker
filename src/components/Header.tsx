@@ -50,9 +50,11 @@ export function Header({
             className="flex items-center gap-2 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C81D5E] rounded-lg px-1"
             aria-label="Mr. Baker Home"
           >
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#C81D5E] text-[#FFFDF9] font-display font-bold text-xs sm:text-sm flex items-center justify-center shrink-0">
-              MB
-            </span>
+            <img
+              src="/assets/brand/mr-baker-logo.png"
+              alt="Mr. Baker logo"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover bg-black border border-[#E9DAC9] shrink-0"
+            />
             <span className="font-display text-lg sm:text-2xl font-semibold tracking-tight text-[#3A2016] whitespace-nowrap">
               Mr. Baker
             </span>

@@ -69,9 +69,11 @@ export function MenuDrawer({
             {/* Header */}
             <div className="px-5 py-4 border-b border-[#EFE3D6] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-full bg-[#C81D5E] text-white font-display font-bold text-sm flex items-center justify-center">
-                  MB
-                </span>
+                <img
+                  src="/assets/brand/mr-baker-logo.png"
+                  alt="Mr. Baker logo"
+                  className="w-9 h-9 rounded-full object-cover bg-black border border-[#E9DAC9] shrink-0"
+                />
                 <span className="font-display text-xl font-semibold text-[#3A2016]">
                   Mr. Baker
                 </span>

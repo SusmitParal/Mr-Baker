@@ -106,9 +106,11 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
             </button>
 
             <div className="text-center mb-5">
-              <span className="inline-flex w-11 h-11 rounded-full bg-[#C81D5E] text-white font-display font-bold text-base items-center justify-center mb-3">
-                MB
-              </span>
+              <img
+                src="/assets/brand/mr-baker-logo.png"
+                alt="Mr. Baker logo"
+                className="inline-block w-14 h-14 rounded-full object-cover bg-black border border-[#E9DAC9] mb-3 shadow-sm"
+              />
               <h2 className="font-display text-2xl font-semibold text-[#3A2016]">
                 {mode === 'login' ? 'Welcome back' : 'Join Mr. Baker'}
               </h2>

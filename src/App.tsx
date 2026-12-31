@@ -21,7 +21,6 @@ import {
   handleFirestoreError,
   logoutUser,
   OperationType,
-  testConnection,
 } from './lib/firebase';
 import {
   DEFAULT_APP_SETTINGS,
@@ -191,9 +190,8 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2800);
   };
 
-  // Startup connection check & public storefront reads
+  // Startup public storefront reads (with automatic bundled catalog fallback)
   useEffect(() => {
-    void testConnection();
     void (async () => {
       try {
         const [catSnap, prodSnap, revSnap, settingsSnap, deliveryConfigSnap] = await Promise.all([

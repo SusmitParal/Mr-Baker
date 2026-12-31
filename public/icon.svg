@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Mr. Baker">
-  <rect width="512" height="512" rx="108" fill="#C81D5E"/>
-  <circle cx="256" cy="256" r="196" fill="none" stroke="#D4A017" stroke-width="6" stroke-opacity="0.7"/>
-  <!-- Stylized baker crown / cake cloche emblem -->
-  <path d="M168 232c-22 0-40-18-40-40 0-20 15-37 35-40 9-28 36-48 67-48 10 0 19 2 26 6 7-4 16-6 26-6 31 0 58 20 67 48 20 3 35 20 35 40 0 22-18 40-40 40H168z" fill="#FFFDF9"/>
-  <rect x="160" y="246" width="192" height="22" rx="8" fill="#FFFDF9"/>
-  <text x="256" y="346" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="700" fill="#FFFDF9" letter-spacing="-1">MB</text>
-  <rect x="196" y="366" width="120" height="4" rx="2" fill="#D4A017"/>
-</svg>

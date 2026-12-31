@@ -86,10 +86,15 @@ export function CartDrawer({
   const [gpsError, setGpsError] = useState('');
   const [formError, setFormError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [sentNotice, setSentNotice] = useState(false);
   const [orderId, setOrderId] = useState<string>(() => generateOrderId());
   const copyTimerRef = useRef<number | null>(null);
   const autoDetectedOnOpenRef = useRef(false);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const phoneInputRef = useRef<HTMLInputElement | null>(null);
+  const addressInputRef = useRef<HTMLTextAreaElement | null>(null);
 
+  const activeLocation = customerLocation;
   const liveGpsLocation = customerLocation?.source === 'gps' ? customerLocation : null;
 
   const detectRealTimeLocation = () => {
@@ -165,10 +170,11 @@ export function CartDrawer({
       setOrderId(generateOrderId());
       setFormError('');
       setCopied(false);
+      setSentNotice(false);
 
       const isStale =
         !liveGpsLocation?.detectedAt || Date.now() - liveGpsLocation.detectedAt > 5 * 60 * 1000;
-      if (!autoDetectedOnOpenRef.current && (!liveGpsLocation || isStale)) {
+      if (!autoDetectedOnOpenRef.current && !activeLocation && (!liveGpsLocation || isStale)) {
         autoDetectedOnOpenRef.current = true;
         detectRealTimeLocation();
       }
@@ -182,10 +188,10 @@ export function CartDrawer({
   }, [defaultCustomerName, customerName]);
 
   useEffect(() => {
-    if (liveGpsLocation) {
-      setLocationText((prev) => prev.trim() ? prev : liveGpsLocation.fullAddress);
+    if (activeLocation) {
+      setLocationText((prev) => prev.trim() ? prev : activeLocation.fullAddress);
     }
-  }, [liveGpsLocation]);
+  }, [activeLocation]);
 
   useEffect(() => {
     return () => {
@@ -193,7 +199,7 @@ export function CartDrawer({
     };
   }, []);
 
-  const effectiveDistanceKm: number | null = liveGpsLocation ? liveGpsLocation.distanceKm : null;
+  const effectiveDistanceKm: number | null = activeLocation ? activeLocation.distanceKm : null;
 
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const freeRadius = deliveryConfig.freeDeliveryRadiusKm;
@@ -255,7 +261,6 @@ export function CartDrawer({
   const isPhoneValid = cleanPhoneDigits.length >= 10 && cleanPhoneDigits.length <= 15;
   const isFormValid =
     items.length > 0 &&
-    liveGpsLocation !== null &&
     customerName.trim().length > 0 &&
     isPhoneValid &&
     orderDate.trim().length > 0 &&
@@ -308,6 +313,11 @@ export function CartDrawer({
     if (landmark.trim()) {
       lines.push(`Landmark: ${landmark.trim()}`);
     }
+    if (activeLocation) {
+      lines.push(
+        `Map Pin: https://maps.google.com/?q=${activeLocation.lat.toFixed(6)},${activeLocation.lng.toFixed(6)}`,
+      );
+    }
 
     return lines.join('\n');
   }, [
@@ -328,6 +338,7 @@ export function CartDrawer({
     orderTime,
     locationText,
     landmark,
+    activeLocation,
   ]);
 
   const whatsappTarget = useMemo(() => {
@@ -361,10 +372,10 @@ export function CartDrawer({
         preferredTime: orderTime,
         address: locationText.trim(),
         landmark: landmark.trim(),
-        city: liveGpsLocation?.city || city,
-        lat: liveGpsLocation?.lat ?? null,
-        lng: liveGpsLocation?.lng ?? null,
-        accuracyMeters: liveGpsLocation?.accuracyMeters ?? null,
+        city: activeLocation?.city || city,
+        lat: activeLocation?.lat ?? null,
+        lng: activeLocation?.lng ?? null,
+        accuracyMeters: activeLocation?.accuracyMeters ?? null,
         distanceKm: effectiveDistanceKm,
       },
       items: items.map((i) => ({
@@ -427,20 +438,22 @@ export function CartDrawer({
   };
 
   const handlePlaceOrderClick = () => {
+    setFormError('');
+    setSentNotice(true);
     fireSilentWebhook();
   };
 
   const handleValidateClick = () => {
-    if (!liveGpsLocation) {
-      setFormError('Please detect your live GPS location first so we can calculate the exact delivery fee.');
-      return;
-    }
     if (!customerName.trim()) {
-      setFormError('Please enter your name.');
+      setFormError('Please enter your name to send your order on WhatsApp.');
+      nameInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      nameInputRef.current?.focus();
       return;
     }
     if (!isPhoneValid) {
       setFormError('Please enter a valid 10-digit phone number.');
+      phoneInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      phoneInputRef.current?.focus();
       return;
     }
     if (!orderDate.trim() || !orderTime.trim()) {
@@ -449,6 +462,8 @@ export function CartDrawer({
     }
     if (!locationText.trim()) {
       setFormError('Please enter your full address / area in Howrah or Kolkata.');
+      addressInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      addressInputRef.current?.focus();
       return;
     }
     setFormError('');
@@ -636,23 +651,24 @@ export function CartDrawer({
                             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                             <span>Detecting real-time GPS...</span>
                           </p>
-                        ) : liveGpsLocation ? (
+                        ) : activeLocation ? (
                           <>
                             <p className="text-xs font-semibold text-[#FFF8F1] truncate">
-                              {liveGpsLocation.label} · {liveGpsLocation.distanceKm.toFixed(1)} km away
+                              {activeLocation.label} · {activeLocation.distanceKm.toFixed(1)} km away
                             </p>
                             <p className="text-[10px] text-[#B89F90] truncate">
-                              {liveGpsLocation.accuracyMeters
-                                ? `GPS ±${liveGpsLocation.accuracyMeters} m · `
-                                : ''}
-                              {liveGpsLocation.detectedAt
-                                ? `Updated ${new Date(liveGpsLocation.detectedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`
-                                : 'Verified live location'}
+                              {activeLocation.source === 'gps'
+                                ? `${activeLocation.accuracyMeters ? `GPS ±${activeLocation.accuracyMeters} m · ` : ''}${
+                                    activeLocation.detectedAt
+                                      ? `Updated ${new Date(activeLocation.detectedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`
+                                      : 'Verified live location'
+                                  }`
+                                : 'Pinned on map'}
                             </p>
                           </>
                         ) : (
                           <p className="text-xs text-[#DEC9BC]">
-                            Allow GPS to calculate exact delivery charge
+                            Optional: allow GPS or pin on map for exact distance fee
                           </p>
                         )}
                       </div>
@@ -664,7 +680,7 @@ export function CartDrawer({
                         className="px-2.5 py-1.5 rounded-lg bg-[#C81D5E] text-white text-[11px] font-semibold hover:bg-[#A91B4E] disabled:opacity-70 transition-colors inline-flex items-center gap-1 shrink-0 cursor-pointer"
                       >
                         <RefreshCw className={`w-3 h-3 ${detectingGps ? 'animate-spin' : ''}`} />
-                        <span>{liveGpsLocation ? 'Refresh' : 'Detect'}</span>
+                        <span>{activeLocation ? 'Refresh' : 'Detect'}</span>
                       </button>
                     </div>
 
@@ -696,6 +712,7 @@ export function CartDrawer({
                           Customer Name *
                         </label>
                         <input
+                          ref={nameInputRef}
                           id="wa-name"
                           type="text"
                           required
@@ -715,6 +732,7 @@ export function CartDrawer({
                           Phone Number *
                         </label>
                         <input
+                          ref={phoneInputRef}
                           id="wa-phone"
                           type="tel"
                           required
@@ -775,6 +793,7 @@ export function CartDrawer({
                         Full Address / Area (Howrah or Kolkata) *
                       </label>
                       <textarea
+                        ref={addressInputRef}
                         id="wa-location"
                         rows={2}
                         required
@@ -860,6 +879,12 @@ export function CartDrawer({
                   <p className="text-xs font-semibold text-[#FF7FA9]">{formError}</p>
                 )}
 
+                {sentNotice && (
+                  <p className="text-xs font-semibold text-[#5EE08D]">
+                    Opening WhatsApp with Order {orderId}. Just tap Send in chat!
+                  </p>
+                )}
+
                 <div className="flex items-stretch gap-2">
                   <button
                     type="button"
@@ -886,19 +911,19 @@ export function CartDrawer({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={handlePlaceOrderClick}
-                      className="flex-1 h-12 rounded-xl bg-[#25D366] text-[#0E2416] text-sm font-bold hover:bg-[#1FB858] active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                      className="flex-1 h-12 rounded-xl bg-[#25D366] text-[#0E2416] text-xs sm:text-sm font-bold hover:bg-[#1FB858] active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap px-3"
                     >
                       <MessageCircle className="w-4 h-4 fill-current shrink-0" />
-                      <span>Place Order</span>
+                      <span>Send on WhatsApp</span>
                     </a>
                   ) : (
                     <button
                       type="button"
                       onClick={handleValidateClick}
-                      className="flex-1 h-12 rounded-xl bg-[#25D366]/60 text-[#0E2416] text-sm font-bold hover:bg-[#25D366]/80 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      className="flex-1 h-12 rounded-xl bg-[#25D366]/65 text-[#0E2416] text-xs sm:text-sm font-bold hover:bg-[#25D366]/85 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap px-3 cursor-pointer"
                     >
                       <MessageCircle className="w-4 h-4 fill-current shrink-0" />
-                      <span>Place Order</span>
+                      <span>Send on WhatsApp</span>
                     </button>
                   )}
                 </div>
@@ -906,9 +931,7 @@ export function CartDrawer({
                 <p className="text-[10px] text-[#A98D7E] flex items-start gap-1.5 leading-snug">
                   <Info className="w-3 h-3 shrink-0 mt-0.5 text-[#F5D37F]" />
                   <span>
-                    {whatsappTarget.supportsAutoFill
-                      ? 'WhatsApp will open with your order pre-filled. Just review and tap Send.'
-                      : 'WhatsApp short links (wa.me/message/...) block auto-pasting text from websites. Tapping Place Order copies your summary and opens chat so you can paste and send.'}
+                    Opens WhatsApp (+91 83358 81565) with your full order pre-filled—just tap Send. Use Copy Summary anytime as a backup.
                   </span>
                 </p>
               </div>

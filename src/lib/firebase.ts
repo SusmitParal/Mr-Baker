@@ -10,13 +10,19 @@ import {
 } from 'firebase/auth';
 import {
   doc,
-  getDocFromServer,
-  getFirestore,
+  getDoc,
+  initializeFirestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = initializeFirestore(
+  app,
+  {
+    experimentalAutoDetectLongPolling: true,
+  },
+  firebaseConfig.firestoreDatabaseId,
+);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
@@ -76,11 +82,9 @@ export function handleFirestoreError(
 
 export async function testConnection(): Promise<void> {
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
+    await getDoc(doc(db, 'mb_app_settings', 'store'));
+  } catch {
+    // Gracefully stay on bundled catalog if network is momentarily unavailable
   }
 }
 

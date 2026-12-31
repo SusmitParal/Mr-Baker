@@ -20,9 +20,11 @@ export function Footer({
         {/* Brand */}
         <div className="space-y-4">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-full bg-[#C81D5E] text-white font-display font-bold text-sm flex items-center justify-center">
-              MB
-            </span>
+            <img
+              src="/assets/brand/mr-baker-logo.png"
+              alt="Mr. Baker logo"
+              className="w-9 h-9 rounded-full object-cover bg-black border border-[#F5D37F]/40 shrink-0"
+            />
             <span className="font-display text-2xl font-semibold text-[#FFFDF9]">
               Mr. Baker
             </span>

@@ -12,12 +12,12 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+        includeAssets: ['pwa-192x192.png', 'apple-touch-icon.png'],
         manifest: {
           id: '/',
           name: 'Mr. Baker',
           short_name: 'Mr. Baker',
-          description: 'Fresh celebration cakes, eggless pastries, brownies, savories, and hampers across Howrah and Kolkata.',
+          description: 'Freshly baked celebration cakes and party add-ons delivered across Howrah and Kolkata.',
           theme_color: '#C81D5E',
           background_color: '#FFFDF9',
           display: 'standalone',
